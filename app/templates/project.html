@@ -1,0 +1,112 @@
+{% extends "base.html" %}
+{% block title %}{{ card.name or 'Без названия' }}{% endblock %}
+{% block content %}
+<main class="wrap workspace">
+  <a class="back" href="{{ url_for('projects') }}">← Все проекты</a>
+  <div class="heading">
+    <h1>{{ card.name or 'Без названия' }}</h1>
+    <span class="badge">{{ card.status }}</span>
+  </div>
+  {% if card.cycle_number %}
+  <div class="summary">
+    <p>{{ card.customer_name }} · Редакция {{ card.revision_number }} · Цикл {{ card.cycle_number }}</p>
+    <div class="progress-label">{{ card.progress }}
+      <progress value="{{ card.received }}" max="{{ card.tasks|length }}" aria-label="Получено ответов"></progress>
+    </div>
+  </div>
+  {% endif %}
+  {% if message %}
+  <section class="alert" role="alert">
+    {{ message }} <a href="{{ url_for('project', project_id=card.id) }}{% if note_id %}#note-{{ note_id }}{% endif %}">{{ 'Открыть заметку' if note_id else 'Открыть актуальную карточку' }}</a>
+    {% if submitted and ('name' in submitted.model_fields_set or 'customer_name' in submitted.model_fields_set) %}
+    <details open><summary>Ваши несохранённые данные</summary>
+      {% if 'name' in submitted.model_fields_set %}<div>Название проекта — {{ submitted.name or 'Не указано' }}</div>{% endif %}
+      {% if 'customer_name' in submitted.model_fields_set %}<div>Заказчик — {{ submitted.customer_name or 'Не указан' }}</div>{% endif %}
+    </details>
+    {% endif %}
+  </section>
+  {% endif %}
+  <div class="project-layout">
+    <div class="project-content">
+    {% if card.cycle_number %}
+    {% include "assignments.html" %}
+    {% else %}
+    <section class="panel stack">
+      <h2>Реквизиты проекта</h2>
+      {% if can_edit and card.editable_details %}
+      <form id="project-draft" method="post" class="stack" action="{{ url_for('save_draft', project_id=card.id) }}">
+        {{ draft_guard() }}
+        {% include "project_fields.html" %}
+        <p class="hint" role="status">Заполните оба поля до первой отправки на согласование.</p>
+        <div class="actions">
+          <button type="reset" class="plain">Отменить правки</button>
+          <button class="primary">Сохранить черновик</button>
+        </div>
+      </form>
+      {% else %}
+      <dl><dt>Название проекта</dt><dd>{{ card.name or 'Не указано' }}</dd><dt>Заказчик</dt><dd>{{ card.customer_name or 'Не указан' }}</dd></dl>
+      {% endif %}
+    </section>
+    {% endif %}
+    {% include "documents.html" %}
+    {% if not card.cycle_number %}{% include "assignments.html" %}{% endif %}
+    {% if history is not none %}{% include "history.html" %}{% endif %}
+    </div>
+    <aside class="panel stack">
+      <h2>Карточка № {{ card.id }}</h2>
+      <div><small>Менеджер</small>{{ card.owner_name }}{% if not card.owner_active %} · Отключён{% endif %}</div>
+      {% if not card.cycle_number %}
+      <div><small>Версия черновика</small>{{ card.draft_version }}</div>
+      {% endif %}
+      {% if can_edit and not message %}
+      {% if not card.editable_details %}
+      <form id="project-draft" method="post" hidden>{{ draft_guard() }}</form>
+      {% endif %}
+      <button class="primary" type="submit" form="project-draft" formaction="{{ url_for('start_review',project_id=card.id) }}">Отправить на проверку</button>
+      <p class="hint">После отправки реквизиты проекта изменить нельзя. Комплект и поручения фиксируются на время проверки.</p>
+      {% endif %}
+      {% if card.resolution %}<div class="multiline"><small>Причина или резолюция</small>{{ card.resolution }}</div>{% endif %}
+      {% if card.closed %}<div class="multiline"><small>Закрыто {{ card.closed_at|local_time }}</small>{{ card.close_reason }}</div>{% endif %}
+      {% if not message %}{% include "cycle_actions.html" %}{% endif %}
+      {% if history %}<a class="text-link" href="#history">История согласования ↓</a>{% endif %}
+      {% if metrics %}
+      <section class="project-metrics">
+        <h2>Показатели проекта</h2>
+        <dl>
+          <dt>Циклов запущено</dt><dd>{{ metrics.attempts }}</dd>
+          {% if metrics.total_time is not none %}
+          <dt>До утверждения</dt><dd>{{ metrics.total_time|duration }}</dd>
+          <dt>В открытых циклах</dt><dd>{{ metrics.review_time|duration }}</dd>
+          <dt>Между циклами</dt><dd>{{ metrics.between_cycles|duration }}</dd>
+          {% endif %}
+        </dl>
+        {% if metrics.total_time is none %}
+          <small>{{ 'Проект закрыт без утверждения.' if card.closed else 'Сроки согласования появятся после утверждения.' }}</small>
+        {% endif %}
+      </section>
+      {% endif %}
+      {% for item in linked %}
+      <div><small>{{ 'Предыдущий проект' if item.id < card.id else 'Продолжение' }}</small>
+        <a class="text-link" href="{{ url_for('project',project_id=item.id) }}">№ {{ item.id }} · {{ item.name or 'Без названия' }}</a>
+      </div>
+      {% endfor %}
+      {% if candidates %}
+      <details>
+        <summary>Указать предыдущий проект</summary>
+        <form class="stack" action="{{ url_for('link_predecessor',project_id=card.id) }}" method="post">
+          {{ draft_guard() }}
+          <label>Завершённый проект
+            <select name="predecessor_id" required>
+              <option value="">Выберите проект</option>
+              {% for item in candidates %}<option value="{{ item.id }}">№ {{ item.id }} · {{ item.name or 'Без названия' }}</option>{% endfor %}
+            </select>
+          </label>
+          <p class="hint">Связь нельзя изменить. Документы и права доступа остаются в каждой карточке.</p>
+          <button class="secondary">Связать проекты</button>
+        </form>
+      </details>
+      {% endif %}
+    </aside>
+  </div>
+</main>
+{% endblock %}

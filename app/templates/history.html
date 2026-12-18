@@ -1,0 +1,40 @@
+<section class="panel stack" id="history">
+  <h2>История согласования</h2>
+  {% if note_forms %}
+  <details>
+    <summary>Добавить внутреннюю заметку</summary>
+    <p class="hint">Доступна вам и руководителю. Сохранённую запись нельзя изменить.</p>
+    {% for revision_id, (number, form_id) in note_forms.items()|reverse %}
+    <form class="stack" method="post" action="{{ url_for('add_note',revision_id=revision_id) }}">
+      {{ protection() }}
+      <input type="hidden" name="form_id" value="{{ form_id }}">
+      <label>Редакция {{ number }}
+        <textarea required name="body" rows="2" placeholder="Например, итоги обсуждения условий"></textarea>
+      </label>
+      <div class="actions"><button class="secondary">Сохранить заметку</button></div>
+    </form>
+    {% endfor %}
+  </details>
+  {% endif %}
+  {% if history %}
+  <p class="hint">Время по зоне {{ timezone }}. Запоздалые ответы сохраняются для справки и не влияют на принятое решение.</p>
+  <ol class="timeline">
+    {% for entry in history %}
+    <li{% if entry.note_id %} id="note-{{ entry.note_id }}"{% endif %}>
+      <small>{{ entry.at|local_time }}{% if entry.revision %} · Редакция {{ entry.revision }}{% endif %}{% if entry.cycle %} · Цикл {{ entry.cycle }}{% endif %}{% if entry.task_id %} · Задание № {{ entry.task_id }}{% endif %}</small>
+      <strong>{{ entry.title }}</strong>{% if entry.author %} · {{ entry.author }}{% endif %}
+      {% if entry.body %}<div class="multiline">{{ entry.body }}</div>{% endif %}
+      {% if entry.due_at %}<small>Срок до {{ entry.due_at|local_time }}</small>{% endif %}
+      {% if entry.technical_time is not none %}
+      <small>Техническая проверка · {{ entry.technical_time|duration }}{% if entry.approval_time is not none %}<br>У руководителя · {{ entry.approval_time|duration }}{% endif %}</small>
+      {% endif %}
+      {% if entry.files is not none %}
+      <div class="materials">
+        {% for file in entry.files %}{{ material_link(entry.revision_id,file) }}{% if not loop.last %}, {% endif %}{% else %}Весь комплект{% endfor %}
+      </div>
+      {% endif %}
+    </li>
+    {% endfor %}
+  </ol>
+  {% else %}<p>События появятся после первой отправки или закрытия проекта.</p>{% endif %}
+</section>

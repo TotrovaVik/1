@@ -1,0 +1,45 @@
+{% if can_decide %}
+<form class="stack" action="{{ url_for('decide',cycle_id=card.cycle_id) }}" method="post">
+  {{ protection() }}
+  <label>Резолюция или причина возврата<textarea name="resolution" rows="3"></textarea></label>
+  <p class="hint">Для возврата укажите причину. Утверждение завершит внутреннее согласование.</p>
+  <div class="answer-actions">
+    <button class="primary" name="decision" value="approve">Утвердить</button>
+    <button class="plain danger" name="decision" value="return">Вернуть</button>
+  </div>
+</form>
+{% endif %}
+{% if can_repeat %}
+<form method="post" action="{{ url_for('repeat',cycle_id=card.cycle_id) }}" class="stack">
+  {{ protection() }}
+  <button class="primary">Начать доработку</button>
+  <p class="hint">Скопируются документы и инструкции. Сроки нужно указать заново.</p>
+</form>
+{% endif %}
+{% if can_withdraw %}
+<button class="secondary" data-dialog="withdraw">Отозвать проверку</button>
+<dialog id="withdraw" aria-labelledby="withdraw-title">
+  <form method="post" action="{{ url_for('withdraw',cycle_id=card.cycle_id) }}" class="stack">
+    {{ protection() }}
+    <h2 id="withdraw-title">Отозвать цикл {{ card.cycle_number }}?</h2>
+    <p>Открытые поручения будут отозваны. После этого можно начать доработку.</p>
+    <label>Причина отзыва<textarea name="reason" required rows="3"></textarea></label>
+    <div class="actions"><button class="plain" type="button" data-close>Отмена</button><button class="primary">Отозвать</button></div>
+  </form>
+</dialog>
+{% endif %}
+{% if can_close %}
+<button class="plain danger" data-dialog="close-project">Закрыть проект</button>
+<dialog id="close-project" aria-labelledby="close-title">
+  <form method="post" action="{{ url_for('close_project',project_id=card.id) }}" class="stack">
+    {{ protection() }}
+    <input type="hidden" name="cycle_id" value="{{ card.cycle_id }}">
+    <input type="hidden" name="expected_state" value="{{ card.state }}">
+    {% if card.editable %}<input type="hidden" name="draft_version" value="{{ card.draft_version }}">{% endif %}
+    <h2 id="close-title">Закрыть проект?</h2>
+    <p>Согласование прекратится. Возобновить его в этой карточке нельзя.</p>
+    <label>Причина закрытия<textarea name="reason" required rows="3"></textarea></label>
+    <div class="actions"><button class="plain" type="button" data-close>Отмена</button><button class="primary destructive">Закрыть</button></div>
+  </form>
+</dialog>
+{% endif %}

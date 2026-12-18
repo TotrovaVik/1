@@ -1,0 +1,13 @@
+# Передаём сборщику только файлы приложения и миграций.
+*
+!Dockerfile
+!pyproject.toml
+!uv.lock
+!alembic.ini
+!app/
+!app/**
+!migrations/
+!migrations/**
+**/__pycache__/
+**/*.py[cod]
+**/.env*

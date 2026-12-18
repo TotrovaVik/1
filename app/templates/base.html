@@ -1,0 +1,83 @@
+<!doctype html>
+<html lang="ru">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>{% block title %}Договоры{% endblock %} · ИТ-ХЭЛП</title>
+  <link rel="stylesheet" href="{{ url_for('static', path='style.css') }}">
+  <script defer src="{{ url_for('static', path='interface.js') }}"></script>
+</head>
+<body>
+{% macro brand() %}
+<span class="brand"><svg viewBox="0 0 36 36" aria-hidden="true"><rect width="36" height="36" rx="10" fill="currentColor"/><path d="M9 10h13l5 5v11H9z" fill="#fff" opacity=".45"/><path fill="#fff" d="M9 7h12l5 5v11H9z"/><path d="m13 15 3 3 6-6" fill="none" stroke="#5844d5" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round"/></svg> Договоры</span>
+{% endmacro %}
+{% macro protection() %}<input type="hidden" name="csrf" value="{{ csrf }}">{% endmacro %}
+{% macro draft_guard() %}
+  {{ protection() }}
+  <input type="hidden" name="draft_cycle_id" value="{{ card.cycle_id }}">
+  <input type="hidden" name="draft_version" value="{{ card.draft_version }}">
+{% endmacro %}
+{% macro file_link(revision_id, file) %}
+<a class="document" href="{{ url_for('download_file',revision_id=revision_id,file_id=file.id) }}">
+  <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3v12m-5-5 5 5 5-5M4 15v5h16v-5"/></svg>
+  <span>{{ file.original_name }}<small>{{ kinds[file.document_kind] }} · {{ file.byte_size|filesizeformat(true) }} · Ф-{{ file.id }}</small></span>
+</a>
+{% endmacro %}
+{% macro answer_status(item) %}
+<span class="badge {{ 'warning' if item.late or item.revoked_at else 'active' if item.decision=='agree' else 'returned' if item.decision else '' }}">{{ item.status }}</span>
+{% endmacro %}
+{% macro material_link(revision_id, file) %}
+<a class="text-link" href="{{ url_for('download_file',revision_id=revision_id,file_id=file.id) }}">{{ file.original_name }} (Ф-{{ file.id }}) · {{ kinds[file.document_kind] }}</a>{%- endmacro %}
+{% macro excerpt(text) %}
+{% if text and (text|length > 120 or '\n' in text) %}
+<details class="excerpt"><summary>{{ text.split('\n')[0]|truncate(110,true,'…',0) }} <span>Подробнее</span></summary>
+  <div class="multiline">{{ text }}</div>
+</details>
+{% else %}<div class="multiline">{{ text or 'Инструкция не заполнена' }}</div>{% endif %}
+{% endmacro %}
+{% macro due(task) %}
+{% if task.due_at %}До {{ task.due_at|local_time }}
+  {% if task.overdue(now) %}
+    <span class="overdue">{% if task.answered_at %}Срок пропущен · {{ (task.answered_at - task.due_at)|duration|lower }}{% else %}Просрочено{% endif %}</span>
+  {% endif %}
+{% else %}Без срока{% endif %}
+{% endmacro %}
+{% macro password(new=false) %}
+<label>Пароль
+  <span class="password">
+    <input required type="password" name="password" autocomplete="{{ 'new-password' if new else 'current-password' }}" placeholder="Введите пароль">
+    <button type="button" class="eye" aria-label="Показать пароль" aria-pressed="false">
+      <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M2 12Q12 -3 22 12Q12 27 2 12Z"/><circle cx="12" cy="12" r="3"/><path class="slash" d="M3 3l18 18"/></svg>
+    </button>
+  </span>
+</label>
+{% endmacro %}
+{% if user %}
+<header><div class="wrap bar">
+  <a href="{{ url_for('home') }}">{{ brand() }}</a>
+  {% if user.role in ('manager','head') %}
+  <nav aria-label="Основное меню">
+    <a href="{{ url_for('projects') }}" {% if request.url.path.startswith('/projects') %}aria-current="page"{% endif %}>Проекты</a>
+    {% if user.role == 'head' %}
+      <a href="{{ url_for('approvals') }}" {% if request.url.path == '/approvals' %}aria-current="page"{% endif %}>На утверждении</a>
+      <a href="{{ url_for('employees') }}" {% if request.url.path == '/users' %}aria-current="page"{% endif %}>Сотрудники</a>
+    {% else %}
+      <a href="{{ url_for('home') }}" {% if request.url.path == '/' %}aria-current="page"{% endif %}>Разработчики</a>
+    {% endif %}
+    <a href="{{ url_for('reports') }}" {% if request.url.path == '/reports' %}aria-current="page"{% endif %}>Показатели</a>
+  </nav>
+  {% else %}
+  <nav aria-label="Основное меню">
+    <a href="{{ url_for('tasks') }}" {% if request.url.path.startswith('/tasks') %}aria-current="page"{% endif %}>Мои задания</a>
+    <a href="{{ url_for('home') }}" {% if request.url.path == '/' %}aria-current="page"{% endif %}>Профиль</a>
+  </nav>
+  {% endif %}
+  <div class="identity"><span class="avatar">{{ user.name[:1] }}</span><div>{{ user.name }}<small>{{ roles[user.role] }}</small></div></div>
+  <form method="post" action="{{ url_for('sign_out') }}">{{ protection() }}
+    <button class="plain"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M10 4H4v16h6M10 12h11m-5-5 5 5-5 5"/></svg>Выйти</button>
+  </form>
+</div></header>
+{% endif %}
+{% block content %}{% endblock %}
+</body>
+</html>

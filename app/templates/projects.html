@@ -1,0 +1,46 @@
+{% extends "base.html" %}
+{% block title %}Проекты{% endblock %}
+{% block content %}
+<main class="wrap workspace">
+  <div class="heading">
+    <h1>Проекты <span class="count">{{ cards|length }}</span></h1>
+    {% if form_id %}
+    <button class="primary" data-open="create"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14M12 5v14"/></svg>Создать проект</button>
+    {% endif %}
+  </div>
+  <section class="panel" aria-label="Список проектов">
+    {% if cards %}
+    <table class="projects">
+      <thead><tr><th>Проект</th><th>Заказчик</th><th>Менеджер</th><th>Этап</th></tr></thead>
+      <tbody>
+      {% for item in cards %}
+        <tr>
+          <td><a href="{{ url_for('project',project_id=item.id) }}">{{ item.name or 'Без названия' }}</a><small>Проект № {{ item.id }}</small></td>
+          <td>{{ item.customer_name or 'Не указан' }}</td>
+          <td>{{ item.owner_name }}</td>
+          <td><span class="badge">{{ item.status }}</span></td>
+        </tr>
+      {% endfor %}
+      </tbody>
+    </table>
+    {% else %}
+    <div class="empty">
+      <h2>Проектов пока нет</h2>
+      {% if form_id %}<p>Создайте карточку проекта. Название и заказчика можно указать позже.</p>{% endif %}
+    </div>
+    {% endif %}
+  </section>
+</main>
+{% if form_id %}
+<dialog id="create" aria-labelledby="create-title">
+  <form method="post" action="{{ url_for('new_project') }}" class="stack">
+    <h2 id="create-title">Новый проект</h2>
+    <p>Оба поля можно заполнить позже.</p>
+    {{ protection() }}
+    <input type="hidden" name="form_id" value="{{ form_id }}">
+    {% include "project_fields.html" %}
+    <div class="actions"><button type="button" class="plain" data-close>Отмена</button><button class="primary">Создать</button></div>
+  </form>
+</dialog>
+{% endif %}
+{% endblock %}

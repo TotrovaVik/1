@@ -1,0 +1,27 @@
+{% extends "base.html" %}
+{% block title %}Вход{% endblock %}
+{% block content %}
+<main class="entry">
+  <section class="intro">
+    {{ brand() }}
+    <div class="hero">
+      <img src="{{ url_for('static',path='documents.svg') }}" alt="">
+      <h1>Согласование<br>договоров</h1>
+      <p>Документы, поручения и решения команды в одном месте.</p>
+    </div>
+    <div class="organization">ИТ-ХЭЛП</div>
+  </section>
+  <section class="sign-in">
+    <form method="post" action="{{ url_for('sign_in') }}" class="stack">
+      {{ brand() }}
+      <div><h2>Вход в систему</h2><p>Используйте учётную запись сотрудника.</p></div>
+      {% if error %}<div class="alert" role="alert">{{ error }}</div>{% endif %}
+      {{ protection() }}
+      <label>Логин<input name="login" required autofocus autocomplete="username" placeholder="Введите логин" autocapitalize="none" spellcheck="false"></label>
+      {{ password() }}
+      <button class="primary">Войти <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 12h16m-6-6 6 6-6 6"/></svg></button>
+      <p class="hint">Для получения доступа обратитесь к руководителю.</p>
+    </form>
+  </section>
+</main>
+{% endblock %}

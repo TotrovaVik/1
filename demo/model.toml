@@ -1,0 +1,89 @@
+# Пример согласования с вымышленными сотрудниками и документами.
+# Отдельный раздел cost содержит исходные допущения для оценки первого года.
+[demo]
+project = "Перенос личного кабинета на новый сервер"
+customer = "ООО «Меридиан»"
+timezone = "Europe/Moscow"
+stop_after = 2026-11-18T13:30:00+03:00
+
+[users]
+head = { name = "Анна Орлова", login = "orlova", role = "head" }
+owner = { name = "Павел Семёнов", login = "semenov", role = "manager" }
+other_manager = { name = "Алёна Белова", login = "belova", role = "manager" }
+data = { name = "Иван Соколов", login = "sokolov", role = "developer" }
+pause = { name = "Елена Морозова", login = "morozova", role = "developer" }
+replacement = { name = "Олег Егоров", login = "egorov", role = "developer" }
+outsider = { name = "Вера Кузнецова", login = "kuznetsova", role = "developer" }
+
+[files]
+f17 = { path = "r1/Договор.pdf", kind = "contract" }
+f18 = { path = "r1/ТЗ.pdf", kind = "spec" }
+f23 = { path = "r2/ТЗ.pdf", kind = "spec" }
+
+[[cycles]]
+prepare_at = 2026-11-18T08:45:00+03:00
+start = 2026-11-18T09:00:00+03:00
+files = ["f17", "f18"]
+withdraw = { at = 2026-11-18T09:30:00+03:00, reason = "В поручении указан п. 3.2 ТЗ вместо п. 3.3. Нужно исправить ссылку." }
+[cycles.tasks]
+data = { instruction = "Проверьте состав переносимых данных по п. 3.2 ТЗ.", files = ["f18"] }
+pause = { instruction = "Проверьте допустимый перерыв по п. 4.2 договора.", files = ["f17"] }
+
+[[cycles]]
+prepare_at = 2026-11-18T09:45:00+03:00
+start = 2026-11-18T10:00:00+03:00
+files = ["f17", "f18"]
+note = { at = 2026-11-18T10:20:00+03:00, body = "Перед передачей руководителю сверить перечень приложений с заказчиком." }
+[cycles.tasks]
+data = { instruction = "Проверьте состав переносимых данных по п. 3.3 ТЗ.", files = ["f18"], due = 2026-11-18T11:00:00+03:00 }
+pause = { instruction = "Проверьте допустимый перерыв по п. 4.2 договора.", files = ["f17"], due = 2026-11-18T13:15:00+03:00 }
+[[cycles.answers]]
+at = 2026-11-18T11:00:00+03:00
+by = "data"
+decision = "return"
+text = "В п. 3.3 ТЗ пропущены вложения к обращениям. Добавьте их в состав переноса и укажите способ проверки."
+[[cycles.answers]]
+at = 2026-11-18T13:05:00+03:00
+by = "pause"
+decision = "agree"
+text = "Сценарий переключения укладывается в 30 минут."
+
+[[cycles]]
+prepare_at = 2026-11-18T12:30:00+03:00
+start = 2026-11-18T13:00:00+03:00
+files = ["f17", "f23"]
+approve = { at = 2026-11-18T15:00:00+03:00, reason = "Утверждаю комплект с уточнённым перечнем вложений." }
+[cycles.tasks]
+data = { instruction = "Проверьте состав переносимых данных и контроль вложений по п. 3.3 ТЗ.", files = ["f23"], due = 2026-11-18T14:00:00+03:00 }
+pause = { instruction = "Проверьте допустимый перерыв по п. 4.2 договора.", files = ["f17"], due = 2026-11-18T14:00:00+03:00 }
+[[cycles.answers]]
+at = 2026-11-18T13:30:00+03:00
+by = "data"
+decision = "agree"
+text = "Перечень полный. Для вложений предусмотрена проверка размера и контрольной суммы."
+[[cycles.answers]]
+at = 2026-11-18T14:10:00+03:00
+by = "pause"
+decision = "agree"
+text = "Перерыв до 30 минут допустим, возврат на исходный сервер предусмотрен."
+
+[cost]
+source = "Расчётные допущения по ролям и статьям затрат. Фактические значения организацией не подтверждены."
+updated = 2026-12-13
+# Расчётный объём. При исходных ставках это первый целый месячный объём с положительной разностью.
+contracts_per_month = 32
+# Альтернативный объём для сравнения.
+baseline_per_month = 24
+development_hours = 160
+deployment_hours = 5
+training_hours = 3
+support_hours = 2
+hosting_monthly = 1500
+backups_monthly = 500
+
+# Ставки в рублях за человеко-час. Время в человеко-минутах на одну карточку.
+# У разработчиков указано общее время всей группы.
+[cost.groups]
+manager = { rate = 1000, before = 60, after = 36 }
+engineers = { rate = 1200, before = 90, after = 80 }
+head = { rate = 1500, before = 15, after = 12 }

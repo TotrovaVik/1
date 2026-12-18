@@ -1,0 +1,65 @@
+{% extends "base.html" %}
+{% block title %}Задание № {{ task.id }}{% endblock %}
+{% block content %}
+<main class="wrap workspace">
+  <a class="back" href="{{ url_for('tasks') }}">← Мои задания</a>
+  <h1>{{ task.project_name }}</h1>
+  <p>{{ task.customer_name }} · Редакция {{ task.revision_number }} · Цикл {{ task.cycle_number }}</p>
+  <div class="project-layout">
+    <div class="project-content">
+      <section class="panel stack">
+        <h2>Задание № {{ task.id }}</h2>
+        <div class="multiline">{{ task.instruction }}</div>
+        <p>{{ due(task) }}</p>
+      </section>
+      <section class="panel stack">
+        <h2>Документы</h2>
+        <p>{{ 'Проверьте выделенные документы.' if task.file_ids else 'Проверьте весь комплект.' }}</p>
+        <ul class="documents">
+          {% for item in task.files %}
+          <li>{{ file_link(task.revision_id,item) }}
+            {% if item.id in task.file_ids %}<span class="badge active">К проверке</span>{% endif %}
+          </li>
+          {% endfor %}
+        </ul>
+      </section>
+      <section class="panel stack">
+        <h2>Технические замечания</h2>
+        {% for remark in task.remarks %}
+        <article class="task-row">
+          <strong>{{ remark.author }}</strong>
+          <small>{{ remark.answered_at|local_time }} · Редакция {{ remark.revision_number }} · Цикл {{ remark.cycle_number }}</small>
+          <div>{{ answer_status(remark) }}</div>
+          <div class="multiline">{{ remark.answer_text }}</div>
+        </article>
+        {% else %}<p>Нет замечаний из завершённых проверок.</p>{% endfor %}
+      </section>
+    </div>
+    <aside class="panel stack">
+      <h2>Моё решение</h2>
+      <div>{{ answer_status(task) }}</div>
+      <div><small>Выдано</small>{{ task.started_at|local_time }}</div>
+      {% if task.revoked_at %}
+        <div><small>Отозвано</small>{{ task.revoked_at|local_time }}</div>
+        <p class="hint">Ответ после отзыва сохраняется только в истории и не меняет итог проверки.</p>
+      {% endif %}
+      {% if task.answered_at %}
+        <div><small>Ответ сохранён</small>{{ task.answered_at|local_time }}</div>
+        {% if task.answer_text %}<p class="multiline">{{ task.answer_text }}</p>{% endif %}
+      {% else %}
+        <form class="stack" method="post" action="{{ url_for('answer',task_id=task.id) }}">
+          {{ protection() }}
+          <label>Пояснение или причина возврата
+            <textarea name="answer_text" rows="4" placeholder="Укажите пункт и что нужно исправить"></textarea>
+          </label>
+          <p class="hint">Для возврата нужна причина. После отправки решение изменить нельзя.</p>
+          <div class="answer-actions">
+            <button class="primary" name="decision" value="agree">Согласовать</button>
+            <button class="plain danger" name="decision" value="return">Вернуть</button>
+          </div>
+        </form>
+      {% endif %}
+    </aside>
+  </div>
+</main>
+{% endblock %}

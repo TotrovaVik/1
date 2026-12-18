@@ -1,0 +1,28 @@
+# Environment variables
+.env
+.env.*
+!.env.example
+!.env.test.example
+
+# Virtual environment
+.venv/
+
+# IDE
+.idea/
+
+# Python cache
+__pycache__/
+*.py[cod]
+
+# Test and lint caches
+.pytest_cache/
+.ruff_cache/
+
+.storage/
+.stands/
+.backups/
+
+# Local handoff and source materials
+/delivery/
+/*.docx
+/*.pdf

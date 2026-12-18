@@ -1,0 +1,62 @@
+{% extends "base.html" %}
+{% block title %}Сотрудники{% endblock %}
+{% block content %}
+<main class="wrap workspace">
+  <div class="heading">
+    <h1>Сотрудники <span class="count">{{ staff|length }}</span></h1>
+    <button class="primary" data-open="create"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14M12 5v14"/></svg>Добавить сотрудника</button>
+  </div>
+  <section class="panel" aria-label="Список сотрудников">
+    <div class="toolbar">
+      <label class="search"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="10" cy="10" r="7"/><path d="m15 15 6 6"/></svg>
+        <input type="search" aria-label="Поиск по имени или логину" placeholder="Поиск по имени или логину">
+      </label>
+      <select aria-label="Фильтр по роли">
+        <option value="">Все роли</option>
+        {% for role, name in roles.items() %}<option value="{{ role }}">{{ name }}</option>{% endfor %}
+      </select>
+    </div>
+    <table>
+      <thead><tr><th>Сотрудник</th><th>Роль</th><th>Доступ</th><th><span class="sr">Действия</span></th></tr></thead>
+      <tbody>
+      {% for person in staff %}
+        <tr data-role="{{ person.role }}">
+          <td><div class="identity"><span class="avatar {{ person.role }}">{{ person.name[:1] }}</span><div><b>{{ person.name }}</b><small>{{ person.login }} · ID {{ person.id }}</small></div></div></td>
+          <td>{{ roles[person.role] }}</td>
+          <td>{% if person.is_active %}<span class="badge active">Активен</span>{% else %}<span class="badge">Отключён</span>{% endif %}</td>
+          <td>
+          {% if person.id == user.id %}<small>Это вы</small>
+          {% elif person.is_active %}
+            <button class="plain danger" data-disable="{{ url_for('disable', user_id=person.id) }}" data-name="{{ person.name }} ({{ person.login }})">Отключить</button>
+          {% endif %}
+          </td>
+        </tr>
+      {% endfor %}
+      </tbody>
+    </table>
+    <p class="empty" hidden>Сотрудники не найдены. Измените условия поиска.</p>
+  </section>
+</main>
+<dialog id="create" aria-labelledby="create-title">
+  <form method="post" action="{{ url_for('add_employee') }}" class="stack">
+    <h2 id="create-title">Новый сотрудник</h2>
+    {{ protection() }}
+    <label>Имя<input required name="name" maxlength="100" autocomplete="off" placeholder="Имя и фамилия" autofocus></label>
+    <label>Логин<input required name="login" autocomplete="off" autocapitalize="none" placeholder="Логин сотрудника"></label>
+    <label>Роль<select name="role" required>
+      <option value="" selected disabled>Выберите роль</option>
+      {% for role, name in roles.items() if role != 'head' %}<option value="{{ role }}">{{ name }}</option>{% endfor %}
+    </select></label>
+    {{ password(true) }}
+    <div class="actions"><button type="button" data-close class="plain">Отмена</button><button class="primary">Добавить</button></div>
+  </form>
+</dialog>
+<dialog id="disable" aria-labelledby="disable-title">
+  <form method="post" class="stack">
+    <h2 id="disable-title">Отключить доступ?</h2>
+    <p><strong></strong><br>Все сеансы сотрудника завершатся. История его действий сохранится.</p>
+    {{ protection() }}
+    <div class="actions"><button type="button" data-close class="plain" autofocus>Отмена</button><button class="primary destructive">Отключить</button></div>
+  </form>
+</dialog>
+{% endblock %}

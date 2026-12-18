@@ -1,0 +1,6 @@
+<label>Название проекта
+  <input name="name" value="{{ (card.name or '') if card else '' }}" placeholder="Введите название проекта">
+</label>
+<label>Заказчик
+  <input name="customer_name" value="{{ (card.customer_name or '') if card else '' }}" placeholder="Наименование заказчика">
+</label>

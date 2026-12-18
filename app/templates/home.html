@@ -1,0 +1,20 @@
+{% extends "base.html" %}
+{% block title %}Рабочая страница{% endblock %}
+{% block content %}
+<main class="wrap workspace">
+{% if developers is not none %}
+  <h1>Разработчики <span class="count">{{ developers|length }}</span></h1>
+  <p>Сотрудники, которым можно поручить техническую проверку.</p>
+  <section class="panel">
+  {% if developers %}
+    <ul>{% for person in developers %}<li><span class="avatar developer">{{ person.name[:1] }}</span><b>{{ person.name }}</b><small>ID {{ person.id }}</small></li>{% endfor %}</ul>
+  {% else %}<p class="empty">Сейчас нет активных разработчиков.</p>{% endif %}
+  </section>
+{% else %}
+  <h1>Мой профиль</h1>
+  <dl class="panel">
+    <dt>Имя</dt><dd>{{ user.name }}</dd><dt>Логин</dt><dd>{{ user.login }}</dd><dt>Роль</dt><dd>{{ roles[user.role] }}</dd>
+  </dl>
+{% endif %}
+</main>
+{% endblock %}

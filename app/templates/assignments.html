@@ -1,0 +1,89 @@
+{% macro assignment_form(task=none) %}
+<dialog class="assignment" id="assign-{{ task.id if task else 'new' }}" aria-label="Поручение">
+  <form class="stack" method="post" action="{{ url_for('edit_task',project_id=card.id,task_id=task.id) if task else url_for('add_task',project_id=card.id) }}">
+    {{ draft_guard() }}
+    <h2>{{ 'Изменить поручение' if task else 'Новое поручение' }}</h2>
+    <label>Разработчик
+      <select name="developer_id" required>
+        <option value="">Выберите сотрудника</option>
+        {% for person in developers %}
+        <option value="{{ person.id }}" {% if task and task.developer_id==person.id %}selected{% endif %}>{{ person.name }} · ID {{ person.id }}</option>
+        {% endfor %}
+      </select>
+    </label>
+    <label>Что проверить
+      <textarea name="instruction" rows="3" placeholder="Например, состав данных по п. 3.3 ТЗ">{{ task.instruction if task and task.instruction else '' }}</textarea>
+    </label>
+    <label>Срок · {{ timezone }}
+      <input type="datetime-local" step="any" name="due_at" value="{{ task.due_at|form_time if task and task.due_at else '' }}">
+      <small>Можно оставить пустым</small>
+    </label>
+    <label>Документы для проверки
+      <select name="selection">
+        {% if task %}<option value="">Оставить прежний выбор</option>{% endif %}
+        <option value="all">Весь комплект</option>
+        {% if card.files %}<option value="selected">Выделить документы</option>{% endif %}
+      </select>
+    </label>
+    <fieldset hidden disabled>
+      <legend>Выберите один или несколько</legend>
+      {% for file in card.files %}
+      <label><input type="checkbox" name="file_ids" value="{{ file.id }}" {% if task and file.id in task.file_ids %}checked{% endif %}>{{ file.original_name }} · Ф-{{ file.id }}</label>
+      {% endfor %}
+    </fieldset>
+    <p class="hint">Исполнитель сможет прочитать весь комплект.</p>
+    <div class="actions"><button type="button" class="plain" data-close>Отмена</button><button class="primary">Сохранить</button></div>
+  </form>
+</dialog>
+{% endmacro %}
+<section class="panel stack">
+  <div class="section-title">
+    <h2>Поручения <span class="count">{{ card.tasks|length }}</span></h2>
+    {% if can_edit and developers %}
+      <button class="secondary" data-dialog="assign-new">+ Назначить</button>
+      {{ assignment_form() }}
+    {% endif %}
+  </div>
+  {% if can_edit and developers == [] %}
+  <p>Нет активных разработчиков. Обратитесь к руководителю.</p>
+  {% elif not card.tasks %}<p>Исполнители пока не назначены.</p>{% endif %}
+  {% for item in card.ordered_tasks %}
+  <article class="task-row">
+    <div class="section-title">
+      <strong>{{ item.developer_label }}</strong>
+      <small>Задание № {{ item.id }}</small>
+      {% if not item.active %}<span class="badge">Отключён</span>{% endif %}
+      <small>{{ due(item) }}</small>
+    </div>
+    {{ excerpt(item.instruction) }}
+    <small>{% if not item.file_ids %}<a class="text-link" href="#bundle">Весь комплект</a>{% else %}
+      {% for file in card.files if file.id in item.file_ids %}{{ material_link(card.revision_id,file) }}{% if not loop.last %}, {% endif %}{% endfor %}
+    {% endif %}</small>
+    {% if card.cycle_number %}
+    <div>{{ answer_status(item) }}</div>
+    {% if item.answered_at %}
+      <small>{{ item.answered_at|local_time }}</small>
+      {% if item.answer_text %}<p class="multiline">{{ item.answer_text }}</p>{% endif %}
+    {% endif %}
+    {% endif %}
+    {% if item.missing %}
+      <p class="alert">В комплекте больше нет {% for id in item.missing %}Ф-{{ id }}{% if not loop.last %}, {% endif %}{% endfor %}. Выберите документы заново или укажите «Весь комплект».</p>
+    {% endif %}
+    {% if can_edit and developers is not none %}
+      <div class="actions">
+        <button class="plain" data-dialog="assign-{{ item.id }}">Изменить</button>
+        <button class="plain danger" data-dialog="remove-task" data-title="Снять поручение № {{ item.id }}?" data-action="{{ url_for('remove_task',project_id=card.id,task_id=item.id) }}">Снять</button>
+      </div>
+      {{ assignment_form(item) }}
+    {% endif %}
+  </article>
+  {% endfor %}
+</section>
+{% if can_edit and card.tasks %}
+<dialog id="remove-task" aria-labelledby="remove-task-title">
+  <form method="post" class="stack">
+    {{ draft_guard() }}<h2 id="remove-task-title">Снять поручение?</h2>
+    <div class="actions"><button type="button" class="plain" data-close>Отмена</button><button class="primary destructive">Снять</button></div>
+  </form>
+</dialog>
+{% endif %}

@@ -1,0 +1,83 @@
+<section class="panel stack" id="bundle">
+  <div class="section-title">
+    <h2>Документы <span class="count">{{ card.files|length }}</span></h2>
+    {% if can_edit %}
+    <button class="secondary" data-dialog="upload" data-title="Добавить документ"
+            data-kind="{{ 'spec' if card.files|selectattr('document_kind','eq','contract')|list else 'contract' }}"
+            data-action="{{ url_for('upload_document',project_id=card.id) }}">+ Добавить файл</button>
+    {% endif %}
+  </div>
+  {% if card.files %}
+    <ul class="documents">
+    {% for file in card.files %}
+      <li>
+        {{ file_link(card.revision_id, file) }}
+        {% if can_edit %}
+        <div class="actions">
+          <button class="plain" data-dialog="upload" data-title="Заменить {{ file.original_name }}"
+                  data-kind="{{ file.document_kind }}" data-action="{{ url_for('replace_document',project_id=card.id,file_id=file.id) }}">Заменить</button>
+          <button class="plain" data-dialog="change-kind" data-title="Вид файла {{ file.original_name }}"
+                  data-kind="{{ file.document_kind }}" data-action="{{ url_for('change_kind',project_id=card.id,file_id=file.id) }}">Изменить вид</button>
+          <button class="plain danger" data-dialog="remove-file" data-title="Убрать {{ file.original_name }}?"
+                  data-action="{{ url_for('remove_document',project_id=card.id,file_id=file.id) }}">Убрать</button>
+        </div>
+        {% endif %}
+      </li>
+    {% endfor %}
+    </ul>
+  {% else %}
+    <p>В комплекте пока нет документов.</p>
+  {% endif %}
+  {% if can_edit and not card.files|selectattr('document_kind','eq','contract')|list %}
+    <p class="hint">Для отправки нужен один основной договор.</p>
+  {% endif %}
+  {% if restorable %}
+  <details><summary>Вернуть из предыдущей редакции</summary>
+    {% for item in restorable %}
+      <form class="section-title" method="post" action="{{ url_for('restore_file',project_id=card.id,file_id=item.id) }}">
+        {{ draft_guard() }}
+        <span>{{ item.original_name }} · Ф-{{ item.id }}</span>
+        <button class="plain">Вернуть файл</button>
+      </form>
+    {% endfor %}
+  </details>
+  {% endif %}
+</section>
+{% if can_edit %}
+<dialog id="upload" aria-labelledby="upload-title">
+  <form method="post" class="stack" enctype="multipart/form-data" action="{{ url_for('upload_document',project_id=card.id) }}">
+    {{ draft_guard() }}
+    <h2 id="upload-title">Добавить документ</h2>
+    <label>Вид документа
+      <select name="document_kind" required>
+        {% for key, label in kinds.items() %}<option value="{{ key }}">{{ label }}</option>{% endfor %}
+      </select>
+    </label>
+    <label>Файл
+      <input type="file" name="file" accept=".pdf,.docx" required>
+      <small>Один PDF или DOCX до {{ upload_limit|filesizeformat(true)|replace("MiB","МиБ") }} включительно</small>
+    </label>
+    <div class="actions"><button type="button" class="plain" data-close>Отмена</button><button class="primary">Загрузить</button></div>
+  </form>
+</dialog>
+<dialog id="change-kind" aria-labelledby="kind-title">
+  <form method="post" class="stack">
+    {{ draft_guard() }}
+    <h2 id="kind-title">Вид документа</h2>
+    <label>Вид документа
+      <select name="document_kind" required>
+        {% for key, label in kinds.items() %}<option value="{{ key }}">{{ label }}</option>{% endfor %}
+      </select>
+    </label>
+    <div class="actions"><button type="button" class="plain" data-close>Отмена</button><button class="primary">Сохранить</button></div>
+  </form>
+</dialog>
+<dialog id="remove-file" aria-labelledby="remove-title">
+  <form method="post" class="stack">
+    {{ draft_guard() }}
+    <h2 id="remove-title">Убрать документ?</h2>
+    <p>Файл исчезнет из черновика. Отправленные комплекты сохранятся.</p>
+    <div class="actions"><button type="button" class="plain" data-close>Отмена</button><button class="primary destructive">Убрать</button></div>
+  </form>
+</dialog>
+{% endif %}

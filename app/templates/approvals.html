@@ -1,0 +1,27 @@
+{% extends "base.html" %}
+{% block title %}На утверждении{% endblock %}
+{% block content %}
+<main class="wrap workspace">
+  <h1>На утверждении <span class="count">{{ cards|length }}</span></h1>
+  {% for card in cards %}
+    <article class="panel stack queue">
+      <div class="section-title">
+        <h2>{{ card.name }}</h2>
+        <a class="primary" href="{{ url_for('project',project_id=card.id) }}">Рассмотреть</a>
+      </div>
+      <p>{{ card.customer_name }} · Менеджер {{ card.owner_name }} · Цикл {{ card.cycle_number }} · Редакция {{ card.revision_number }}</p>
+      <ul class="documents">
+        {% for file in card.files %}<li>{{ file_link(card.revision_id,file) }}</li>{% endfor %}
+      </ul>
+      {% for task in card.tasks %}
+      <div><strong>{{ task.developer_label }}</strong> · Задание № {{ task.id }} {{ answer_status(task) }}
+        <small>{{ task.answered_at|local_time }}</small>
+        {% if task.answer_text %}<p class="multiline">{{ task.answer_text }}</p>{% endif %}
+      </div>
+      {% endfor %}
+    </article>
+  {% else %}
+    <p class="panel empty">Нет проектов, ожидающих утверждения.</p>
+  {% endfor %}
+</main>
+{% endblock %}

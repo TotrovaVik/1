@@ -1,0 +1,20 @@
+{% extends "base.html" %}
+{% block title %}Мои задания{% endblock %}
+{% block content %}
+<main class="wrap workspace">
+  <h1>Мои задания <span class="count">{{ tasks|length }}</span></h1>
+  <section class="panel">
+    {% if tasks %}
+    <ul class="inbox">
+      {% for item in tasks %}
+      <li><a href="{{ url_for('task',task_id=item.id) }}">
+        <strong>{{ item.project_name }}</strong>
+        <small>Задание № {{ item.id }} · Редакция {{ item.revision_number }} · Цикл {{ item.cycle_number }}</small>
+        <span>{{ item.instruction }}</span>
+      </a><div>{{ answer_status(item) }}<small>{{ due(item) }}</small></div></li>
+      {% endfor %}
+    </ul>
+    {% else %}<p class="empty">Выданных заданий пока нет.</p>{% endif %}
+  </section>
+</main>
+{% endblock %}

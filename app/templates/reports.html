@@ -1,0 +1,38 @@
+{% extends "base.html" %}
+{% block title %}Показатели{% endblock %}
+{% block content %}
+<main class="wrap workspace">
+  <div class="heading">
+    <div>
+      <h1>Показатели согласования</h1>
+      <p>{{ 'Все проекты' if user.role=='head' else 'Мои проекты' }} · По дате завершения цикла · {{ timezone }}</p>
+    </div>
+    <form class="period" method="get" action="{{ url_for('reports') }}">
+      <label>Месяц отчёта
+        <input type="month" name="month" value="{{ report.month }}" placeholder="ГГГГ-ММ" required>
+      </label>
+      <button class="primary">Показать</button>
+    </form>
+  </div>
+  <div class="metrics">
+    {% for name, share, caption in [
+      ('Доля возвратов', report.returns, 'Возвраты разработчиком или руководителем среди всех возвратов и утверждений. Отозванные и остановленные циклы исключены.'),
+      ('Доля ответов в срок', report.timely, 'Ответы до срока или точно в срок среди действительных ответов со сроком. Учитываются и ответы до отзыва или остановки цикла.')
+    ] %}
+    <section class="panel stack">
+      <h2>{{ name }}</h2>
+      <div class="metric-value">{{ share.label }}</div>
+      <div class="fraction">{{ share.numerator }} из {{ share.denominator }}</div>
+      <p>{{ caption }}</p>
+    </section>
+    {% endfor %}
+  </div>
+  <section class="panel metric-help">
+    <div>
+      <h2>Сроки и число циклов</h2>
+      <p>Откройте карточку проекта, чтобы увидеть все попытки. Для утверждённого комплекта доступны полный срок, время в циклах и перерывы между ними.</p>
+    </div>
+    <a class="secondary text-link" href="{{ url_for('projects') }}">К проектам →</a>
+  </section>
+</main>
+{% endblock %}
